@@ -3,6 +3,7 @@ import importlib
 import math
 import traceback
 import tkinter as tk
+import webbrowser
 from tkinter import messagebox, ttk
 
 import memoization_manager as memo
@@ -272,6 +273,7 @@ class Launcher(tk.Tk):
         self._windows = {}
         self._cards = []
         self._settings = None
+        self._more_works = None
 
         self._build_ui()
         self.apply_theme()
@@ -297,6 +299,8 @@ class Launcher(tk.Tk):
         self.footer_lbl = tk.Label(self.bottom, text="Each game is its own module in  games/")
         self.footer_lbl.pack(side="left")
 
+        self.more_btn = tk.Button(self.bottom, text="More works", command=self.open_more_works, relief="flat", bd=0, padx=12, pady=4)
+        self.more_btn.pack(side="right", padx=(0, 4))
         self.settings_btn = tk.Button(self.bottom, text="Settings", command=self.open_settings, relief="flat", bd=0, padx=12, pady=4)
         self.settings_btn.pack(side="right")
 
@@ -345,6 +349,7 @@ class Launcher(tk.Tk):
         self.footer_lbl.configure(bg=bg, fg=subtle, font=theme.font("small"))
 
         self.settings_btn.configure(bg=btn_bg, fg=btn_fg, activebackground=hover, activeforeground=btn_fg, font=theme.font("button"))
+        self.more_btn.configure(bg=btn_bg, fg=btn_fg, activebackground=hover, activeforeground=btn_fg, font=theme.font("button"))
 
         for entry in self._cards:
             for w in entry["widgets"]: w.configure(bg=card)
@@ -381,12 +386,89 @@ class Launcher(tk.Tk):
 
         self._windows[module_name] = win
 
+    def open_more_works(self):
+        if self._more_works and self._more_works.winfo_exists():
+            self._more_works.lift()
+            self._more_works.focus_force()
+            return
+        self._more_works = MoreWorksDialog(self)
+
     def open_settings(self):
         if self._settings and self._settings.winfo_exists():
             self._settings.lift()
             self._settings.focus_force()
             return
         self._settings = SettingsDialog(self)
+
+
+# ======================================================================
+# More works dialog (curated, hardcoded, offline)
+# ======================================================================
+MORE_WORKS = [
+    ("The Italian Wars", "https://github.com/unlimited-fun-ship-it/the-italian-wars",
+     "An original 3D historical grand-strategy game set in Italy in 1508 (C++20 + raylib)."),
+    ("All my public projects", "https://github.com/unlimited-fun-ship-it?tab=repositories",
+     "Everything else I have published on GitHub."),
+]
+
+
+class MoreWorksDialog(tk.Toplevel):
+    def __init__(self, master):
+        super().__init__(master)
+        self.title("More works")
+        self.transient(master)
+        self.geometry("620x330")
+        self.minsize(480, 280)
+        self._links = []
+
+        body = tk.Frame(self)
+        body.pack(fill="both", expand=True, padx=18, pady=16)
+        self._body = body
+
+        self._title = tk.Label(body, text="More from this author", anchor="w")
+        self._title.pack(fill="x")
+        self._intro = tk.Label(
+            body,
+            text="Other things I have published. This list is hardcoded and makes no network request.",
+            anchor="w", justify="left", wraplength=560)
+        self._intro.pack(fill="x", pady=(4, 12))
+
+        for name, url, desc in MORE_WORKS:
+            row = tk.Frame(body)
+            row.pack(fill="x", pady=5)
+            link = tk.Button(row, text=name, relief="flat", bd=0, padx=0, pady=0,
+                             cursor="hand2", anchor="w", command=lambda u=url: webbrowser.open(u))
+            link.pack(anchor="w")
+            note = tk.Label(row, text=desc, anchor="w", justify="left", wraplength=560)
+            note.pack(fill="x")
+            self._links.append((link, note))
+            self._links.append((row, None))
+
+        self._close = tk.Button(body, text="Close", relief="flat", bd=0, padx=14, pady=5,
+                                command=self.destroy)
+        self._close.pack(side="bottom", anchor="e", pady=(12, 0))
+        self.apply_theme()
+
+    def apply_theme(self):
+        bg = theme.color("bg")
+        fg = theme.color("fg")
+        muted = theme.color("muted")
+        btn_bg = theme.color("button_bg")
+        btn_fg = theme.color("button_fg")
+        hover = theme.color("button_hover")
+        self.configure(bg=bg)
+        self._body.configure(bg=bg)
+        self._title.configure(bg=bg, fg=fg, font=theme.font("heading", "bold"))
+        self._intro.configure(bg=bg, fg=muted, font=theme.font("small"))
+        for widget, _ in self._links:
+            widget.configure(bg=bg)
+        for link, note in self._links:
+            if note is not None:
+                link.configure(bg=bg, fg=fg, font=theme.font("body"),
+                               activebackground=hover, activeforeground=btn_fg)
+                note.configure(bg=bg, fg=muted, font=theme.font("small"))
+        self._close.configure(bg=btn_bg, fg=btn_fg, activebackground=hover, activeforeground=btn_fg,
+                              font=theme.font("button"))
 
 
 # ======================================================================
